@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using MusicShop.Data.Entities;
 using MusicShop.Service.Services.Interfaces;
@@ -28,7 +28,7 @@ public class ArtistService : IArtistService
     public async Task<IEnumerable<SelectItemViewModel>> GetArtistSelectItemsAsync()
     {
         var artists = await _unitOfWork.Artists.GetAllArtistsAsync();
-        return _mapper.Map<IEnumerable<SelectItemViewModel>>(artists);
+        return _mapper.Map<List<SelectItemViewModel>>(artists);
     }
 
     public async Task<IEnumerable<SelectItemViewModel>> GetArtistSelectItemsByCategoryIdAsync(int artistCategoryId)
@@ -36,7 +36,7 @@ public class ArtistService : IArtistService
         ValidationHelper.ValidateId(artistCategoryId, "藝人分類 ID", nameof(artistCategoryId));
 
         var artists = await _unitOfWork.Artists.GetArtistsByCategoryIdAsync(artistCategoryId);
-        return _mapper.Map<IEnumerable<SelectItemViewModel>>(artists);
+        return _mapper.Map<List<SelectItemViewModel>>(artists);
     }
 
     public async Task<string?> GetArtistNameByIdAsync(int id)
@@ -54,7 +54,7 @@ public class ArtistService : IArtistService
     public async Task<IEnumerable<ArtistListItemViewModel>> GetArtistListItemsAsync()
     {
         var artists = await _unitOfWork.Artists.GetAllArtistsAsync();
-        return _mapper.Map<IEnumerable<ArtistListItemViewModel>>(artists);
+        return _mapper.Map<List<ArtistListItemViewModel>>(artists);
     }
 
     public async Task<PagedResult<ArtistListItemViewModel>> GetArtistListItemsPagedAsync(
@@ -66,7 +66,7 @@ public class ArtistService : IArtistService
         var (artists, totalCount) = await _unitOfWork.Artists.GetArtistsPagedAsync(
             page, pageSize, artistCategoryId, isActive);
 
-        var viewModels = _mapper.Map<IEnumerable<ArtistListItemViewModel>>(artists);
+        var viewModels = _mapper.Map<List<ArtistListItemViewModel>>(artists);
         return new PagedResult<ArtistListItemViewModel>(viewModels, totalCount, page, pageSize);
     }
 

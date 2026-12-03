@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using MusicShop.Data.Entities;
@@ -38,7 +38,7 @@ public class CouponService : ICouponService
     public async Task<IEnumerable<CouponListItemViewModel>> GetCouponListItemsAsync()
     {
         var coupons = await _unitOfWork.Coupons.GetAllOrderedAsync();
-        return _mapper.Map<IEnumerable<CouponListItemViewModel>>(coupons);
+        return _mapper.Map<List<CouponListItemViewModel>>(coupons);
     }
 
     public async Task<CouponFormViewModel?> GetCouponFormByIdAsync(int id)
@@ -116,7 +116,7 @@ public class CouponService : ICouponService
         ValidationHelper.ValidateNotEmpty(userId, "使用者 ID", nameof(userId));
 
         var userCoupons = await _unitOfWork.Coupons.GetUserCouponsAsync(userId);
-        return _mapper.Map<IEnumerable<UserCouponViewModel>>(userCoupons);
+        return _mapper.Map<List<UserCouponViewModel>>(userCoupons);
     }
 
     public async Task<IEnumerable<AvailableCouponViewModel>> GetAvailableCouponsForCheckoutAsync(string userId)
@@ -124,7 +124,7 @@ public class CouponService : ICouponService
         ValidationHelper.ValidateNotEmpty(userId, "使用者 ID", nameof(userId));
 
         var userCoupons = await _unitOfWork.Coupons.GetAvailableUserCouponsAsync(userId);
-        return _mapper.Map<IEnumerable<AvailableCouponViewModel>>(userCoupons);
+        return _mapper.Map<List<AvailableCouponViewModel>>(userCoupons);
     }
 
     public async Task<CouponApplyResultViewModel> ValidateAndCalculateDiscountAsync(

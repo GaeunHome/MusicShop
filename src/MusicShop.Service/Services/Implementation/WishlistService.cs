@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using MusicShop.Data.Entities;
 using MusicShop.Data.UnitOfWork;
 using MusicShop.Library.Helpers;
@@ -26,7 +26,7 @@ namespace MusicShop.Service.Services.Implementation
             ValidationHelper.ValidateNotEmpty(userId, "使用者 ID", nameof(userId));
             var items = await _unitOfWork.Wishlists.GetByUserIdAsync(userId);
 
-            return _mapper.Map<IEnumerable<WishlistItemViewModel>>(items);
+            return _mapper.Map<List<WishlistItemViewModel>>(items);
         }
 
         public async Task<bool> ToggleWishlistAsync(string userId, int albumId)

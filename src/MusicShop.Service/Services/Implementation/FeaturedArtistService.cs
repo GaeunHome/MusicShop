@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using MusicShop.Data.Entities;
 using MusicShop.Data.UnitOfWork;
 using MusicShop.Library.Helpers;
@@ -48,7 +48,7 @@ public class FeaturedArtistService : IFeaturedArtistService
     public async Task<IEnumerable<FeaturedArtistListItemViewModel>> GetFeaturedArtistListItemsAsync()
     {
         var featuredArtists = await _unitOfWork.FeaturedArtists.GetAllOrderedAsync();
-        return _mapper.Map<IEnumerable<FeaturedArtistListItemViewModel>>(featuredArtists);
+        return _mapper.Map<List<FeaturedArtistListItemViewModel>>(featuredArtists);
     }
 
     public async Task<FeaturedArtistFormViewModel?> GetFeaturedArtistFormByIdAsync(int id)

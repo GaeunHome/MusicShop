@@ -125,13 +125,14 @@ src/
 - **DO** 訂單顯示邏輯（狀態文字、Badge class、流程控制）使用 `OrderHelper`，不在 View 中寫 switch/if。
 - **DON'T** 在 Controller 中直接回傳例外訊息給使用者（可能洩漏系統資訊）。
 
-## AutoMapper
+## Mapster
 
-- **DO** 使用單一 `MapperProfile.cs` 管理所有映射規則。
-- **DO** 使用 AutoMapper 處理 Entity ↔ ViewModel 轉換，避免手動 `.Select()` 映射。
+- **DO** 使用單一 `Mapper/MappingConfig.cs`（實作 `IRegister`）管理所有映射規則，`Program.cs` 啟動時掃描註冊。
+- **DO** 使用 Mapster（`MapsterMapper.IMapper`）處理 Entity ↔ ViewModel 轉換，避免手動 `.Select()` 映射。
 - **DO** 導航屬性使用 null-safe 映射（`s.Artist != null ? s.Artist.Name : null`）。
-- **DO** 需要額外查詢才能取得的屬性使用 `.ForMember(d => d.Xxx, o => o.Ignore())`，在 Service 中手動賦值。
-- **DO** `ReverseMap()` 時排除 `Id`、`RowVersion`、`CreatedAt` 等唯讀欄位。
+- **DO** 需要額外查詢才能取得的屬性使用 `.Ignore(d => d.Xxx)`，在 Service 中手動賦值。
+- **DO** 反向映射（ViewModel → Entity）另寫一組 `NewConfig`，排除 `Id`、`RowVersion`、`CreatedAt` 等唯讀欄位。
+- **DO** 集合映射的目標型別用 `List<T>`（`_mapper.Map<List<T>>(...)`）；Mapster 對 `IEnumerable<T>` 會回傳延遲執行的序列。
 
 ## 程式碼風格
 

@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using MusicShop.Data.Entities;
 using MusicShop.Data.UnitOfWork;

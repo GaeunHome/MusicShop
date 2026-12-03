@@ -27,7 +27,7 @@
 | **資料庫**   | SQL Server                                                                 | 2022                              |
 | **ORM**      | Entity Framework Core                                                      | 10.0.3                            |
 | **認證**     | ASP.NET Core Identity                                                      | Cookie 認證                       |
-| **物件映射** | AutoMapper                                                                 | 16.1.1                            |
+| **物件映射** | Mapster                                                                    | 10.0.14                           |
 | **快取**     | IMemoryCache                                                               | 內建記憶體快取                    |
 | **日誌**     | Serilog                                                                    | 9.0.0                             |
 | **QR Code**  | QRCoder                                                                    | 1.7.0                             |
@@ -125,7 +125,7 @@ SQL Server
 | **Middleware Pipeline** | `Infrastructure/` | 全域例外、安全標頭、維護模式、關聯識別碼 |
 | **View Components** | `ViewComponents/` | 可重複使用的 UI 元件 |
 | **ValidationHelper** | `Helpers/` | 集中驗證邏輯 |
-| **AutoMapper Profile** | `Mapper/` | 統一物件映射規則 |
+| **Mapster 映射設定** | `Mapper/MappingConfig.cs`（`IRegister`） | 集中定義 Entity ↔ ViewModel 映射規則，啟動時於 `Program.cs` 掃描註冊 |
 
 ## 快速開始
 
@@ -262,7 +262,7 @@ MusicShop/
 │   │   │   └── Implementation/        # Service 實作
 │   │   ├── ViewModels/                # ViewModel 定義（依功能分資料夾）
 │   │   ├── Constants/                 # CacheKeys 等常數定義
-│   │   └── Mapper/                    # AutoMapper MapperProfile
+│   │   └── Mapper/                    # Mapster 映射設定（MappingConfig）
 │   │
 │   ├── MusicShop.Library/             # 共用工具庫
 │   │   ├── Helpers/                   # ValidationHelper, OrderHelper, PagedResult<T>, TaiwanDistricts, DisplayConstants,
@@ -374,6 +374,7 @@ Response
 
 | 版本 | 日期 | 主要內容 |
 |------|------|---------|
+| **v2.3.1** | 2026-12-03 | 物件映射由 AutoMapper 改為 Mapster |
 | **v2.3.0** | 2026-03-30 | 程式碼品質強化、CSV 匯出、後台專輯分頁搜尋、儀表板快取、安全性修正 |
 | **v2.2.0** | 2026-03-29 | 架構重構、分層修正與登入驗證碼功能 |
 | **v2.1.0** | 2026-03-28 | 系統參數管理、動態站台設定、維護模式與 SuperAdmin 角色 |

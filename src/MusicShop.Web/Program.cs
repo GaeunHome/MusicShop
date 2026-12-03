@@ -79,11 +79,11 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // 註冊快取服務（Singleton，跨請求共享快取資料）
 builder.Services.AddSingleton<ICacheService, CacheService>();
 
-// 註冊 AutoMapper
-builder.Services.AddAutoMapper(cfg =>
-{
-    cfg.AddProfile<MusicShop.Service.Mapper.MapperProfile>();
-});
+// 註冊 Mapster（掃描 Service 組件中的 IRegister 映射設定）
+var mapsterConfig = Mapster.TypeAdapterConfig.GlobalSettings;
+mapsterConfig.Scan(typeof(MusicShop.Service.Mapper.MappingConfig).Assembly);
+builder.Services.AddSingleton(mapsterConfig);
+builder.Services.AddScoped<MapsterMapper.IMapper, MapsterMapper.ServiceMapper>();
 
 // 註冊 Service（商業邏輯層）
 builder.Services.AddScoped<IAlbumService, AlbumService>();

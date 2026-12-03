@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MusicShop.Data.Entities;
@@ -37,7 +37,7 @@ public class AlbumService : IAlbumService
         int? excludeId = null)
     {
         var albums = await _unitOfWork.Albums.GetAlbumsAsync(searchTerm, artistCategoryId, artistId, productTypeId, parentProductTypeId, sortBy, excludeId);
-        return _mapper.Map<IEnumerable<AlbumCardViewModel>>(albums);
+        return _mapper.Map<List<AlbumCardViewModel>>(albums);
     }
 
     public async Task<PagedResult<AlbumCardViewModel>> GetAlbumCardViewModelsPagedAsync(
@@ -56,7 +56,7 @@ public class AlbumService : IAlbumService
         var (albums, totalCount) = await _unitOfWork.Albums.GetAlbumsPagedAsync(
             page, pageSize, searchTerm, artistCategoryId, artistId, productTypeId, parentProductTypeId, sortBy);
 
-        var viewModels = _mapper.Map<IEnumerable<AlbumCardViewModel>>(albums);
+        var viewModels = _mapper.Map<List<AlbumCardViewModel>>(albums);
         return new PagedResult<AlbumCardViewModel>(viewModels, totalCount, page, pageSize);
     }
 
@@ -80,7 +80,7 @@ public class AlbumService : IAlbumService
 
         var vm = _mapper.Map<AlbumDetailViewModel>(album);
 
-        // RelatedAlbums 在 MapperProfile 中設為 Ignore（因為需要額外查詢，無法在單次映射中完成），
+        // RelatedAlbums 在 MappingConfig 中設為 Ignore（因為需要額外查詢，無法在單次映射中完成），
         // 因此必須手動賦值。
         vm.RelatedAlbums = _mapper.Map<List<AlbumCardViewModel>>(
             relatedAlbums.Take(DisplayConstants.RelatedAlbumsCount).ToList());
@@ -93,7 +93,7 @@ public class AlbumService : IAlbumService
         ValidationHelper.ValidatePositive(count, "數量", nameof(count));
 
         var albums = await _unitOfWork.Albums.GetLatestAlbumsAsync(count);
-        return _mapper.Map<IEnumerable<AlbumCardViewModel>>(albums);
+        return _mapper.Map<List<AlbumCardViewModel>>(albums);
     }
 
     public async Task<bool> IsStockAvailableAsync(int albumId, int quantity = 1)
@@ -113,13 +113,13 @@ public class AlbumService : IAlbumService
     public async Task<IEnumerable<SelectItemViewModel>> GetAlbumSelectItemsAsync()
     {
         var albums = await _unitOfWork.Albums.GetAllAlbumsAsync();
-        return _mapper.Map<IEnumerable<SelectItemViewModel>>(albums);
+        return _mapper.Map<List<SelectItemViewModel>>(albums);
     }
 
     public async Task<IEnumerable<AlbumListItemViewModel>> GetAlbumListItemsAsync()
     {
         var albums = await _unitOfWork.Albums.GetAllAlbumsAsync();
-        return _mapper.Map<IEnumerable<AlbumListItemViewModel>>(albums);
+        return _mapper.Map<List<AlbumListItemViewModel>>(albums);
     }
 
     public async Task<PagedResult<AlbumListItemViewModel>> GetAdminAlbumListPagedAsync(int page, string? keyword = null)
@@ -129,7 +129,7 @@ public class AlbumService : IAlbumService
         var (albums, totalCount) = await _unitOfWork.Albums.GetAlbumsPagedAsync(
             page, DisplayConstants.AdminAlbumPageSize, searchTerm: keyword);
 
-        var viewModels = _mapper.Map<IEnumerable<AlbumListItemViewModel>>(albums);
+        var viewModels = _mapper.Map<List<AlbumListItemViewModel>>(albums);
         return new PagedResult<AlbumListItemViewModel>(viewModels, totalCount, page, DisplayConstants.AdminAlbumPageSize);
     }
 

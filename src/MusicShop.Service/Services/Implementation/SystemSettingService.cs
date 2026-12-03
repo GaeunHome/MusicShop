@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using MusicShop.Data.Entities;
 using MusicShop.Data.UnitOfWork;
@@ -34,7 +34,7 @@ public class SystemSettingService : ISystemSettingService
     public async Task<IEnumerable<SystemSettingListItemViewModel>> GetAllSettingsAsync()
     {
         var settings = await _unitOfWork.SystemSettings.GetAllOrderedAsync();
-        return _mapper.Map<IEnumerable<SystemSettingListItemViewModel>>(settings);
+        return _mapper.Map<List<SystemSettingListItemViewModel>>(settings);
     }
 
     public async Task<SystemSettingFormViewModel?> GetSettingFormByIdAsync(int id)

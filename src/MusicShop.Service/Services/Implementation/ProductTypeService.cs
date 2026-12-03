@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using MusicShop.Data.Entities;
 using MusicShop.Data.UnitOfWork;
 using MusicShop.Service.Constants;
@@ -128,13 +128,13 @@ public class ProductTypeService : IProductTypeService
     public async Task<IEnumerable<SelectItemViewModel>> GetParentCategorySelectItemsAsync()
     {
         var parents = await _unitOfWork.ProductTypes.GetParentCategoriesAsync();
-        return _mapper.Map<IEnumerable<SelectItemViewModel>>(parents);
+        return _mapper.Map<List<SelectItemViewModel>>(parents);
     }
 
     public async Task<IEnumerable<SelectItemViewModel>> GetChildCategorySelectItemsByParentIdAsync(int parentId)
     {
         var children = await _unitOfWork.ProductTypes.GetChildrenByParentIdAsync(parentId);
-        return _mapper.Map<IEnumerable<SelectItemViewModel>>(children);
+        return _mapper.Map<List<SelectItemViewModel>>(children);
     }
 
     public async Task<string?> GetProductTypeNameByIdAsync(int id)
@@ -152,7 +152,7 @@ public class ProductTypeService : IProductTypeService
     public async Task<IEnumerable<SelectItemViewModel>> GetChildCategorySelectItemsAsync()
     {
         var childCategories = await _unitOfWork.ProductTypes.GetAllChildCategoriesAsync();
-        return _mapper.Map<IEnumerable<SelectItemViewModel>>(childCategories);
+        return _mapper.Map<List<SelectItemViewModel>>(childCategories);
     }
 
     public async Task<List<ProductTypeCategoryTreeViewModel>> GetCategoryTreeViewModelsAsync()

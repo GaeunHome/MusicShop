@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using MusicShop.Data.Entities;
 using MusicShop.Data.UnitOfWork;
 using MusicShop.Service.Constants;
@@ -40,7 +40,7 @@ public class ArtistCategoryService : IArtistCategoryService
             async () =>
             {
                 var categories = await _unitOfWork.ArtistCategories.GetAllAsync();
-                return _mapper.Map<IEnumerable<SelectItemViewModel>>(categories);
+                return _mapper.Map<List<SelectItemViewModel>>(categories);
             });
     }
 

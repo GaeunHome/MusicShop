@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using MusicShop.Data.Entities;
 using MusicShop.Data.UnitOfWork;
 using MusicShop.Library.Helpers;
@@ -33,13 +33,13 @@ public class BannerService : IBannerService
     public async Task<IEnumerable<BannerDisplayViewModel>> GetActiveBannerDisplaysAsync()
     {
         var banners = await GetActiveBannersAsync();
-        return _mapper.Map<IEnumerable<BannerDisplayViewModel>>(banners);
+        return _mapper.Map<List<BannerDisplayViewModel>>(banners);
     }
 
     public async Task<IEnumerable<BannerListItemViewModel>> GetBannerListItemsAsync()
     {
         var banners = await _unitOfWork.Banners.GetAllOrderedAsync();
-        return _mapper.Map<IEnumerable<BannerListItemViewModel>>(banners);
+        return _mapper.Map<List<BannerListItemViewModel>>(banners);
     }
 
     public async Task<BannerFormViewModel?> GetBannerFormByIdAsync(int id)
