@@ -147,7 +147,12 @@ cd MusicShop
 ```
 
 #### 2. 設定資料庫連線
-複製 `appsettings.example.json` 為 `appsettings.json`，並修改連線字串：
+複製 `src/MusicShop.Web/appsettings.example.json` 為同資料夾的 `appsettings.json`，並修改連線字串：
+
+```bash
+cp src/MusicShop.Web/appsettings.example.json src/MusicShop.Web/appsettings.json
+```
+
 
 ```json
 {
@@ -203,16 +208,17 @@ cd MusicShop
 #### 3. 還原套件與建立資料庫
 ```bash
 dotnet restore
-dotnet ef database update
+# 需先安裝 EF Core 工具：dotnet tool install --global dotnet-ef
+dotnet ef database update --project src/MusicShop.Data --startup-project src/MusicShop.Web
 ```
 
-> 首次執行 `dotnet ef database update` 後會自動執行 `DbInitializer`，建立角色（User、Admin、SuperAdmin）、管理員帳戶與種子資料。
+> 資料表建立後，首次啟動應用程式時會自動執行 `DbInitializer`，建立角色（User、Admin、SuperAdmin）、管理員帳戶與種子資料。
 
 #### 4. 執行應用程式
 ```bash
-dotnet run
+dotnet run --project src/MusicShop.Web
 # 或使用自動重新載入
-dotnet watch run
+dotnet watch run --project src/MusicShop.Web
 ```
 
 應用程式將在 `https://localhost:7188` 啟動。
@@ -241,7 +247,7 @@ MusicShop/
 │   │   │   ├── UserCoupon.cs          # 使用者持有的優惠券
 │   │   │   ├── SystemSetting.cs       # 系統參數（Key-Value）
 │   │   │   ├── PasswordHistory.cs     # 密碼歷史紀錄
-│   │   │   └── ISoftDeletable.cs      # 軟刪除介面
+│   │   │   └── Interfaces/ISoftDeletable.cs  # 軟刪除介面
 │   │   ├── Repositories/
 │   │   │   ├── Interfaces/            # Repository 介面
 │   │   │   └── Implementation/        # Repository 實作
@@ -259,8 +265,8 @@ MusicShop/
 │   │   └── Mapper/                    # AutoMapper MapperProfile
 │   │
 │   ├── MusicShop.Library/             # 共用工具庫
-│   │   ├── Helpers/                   # ValidationHelper, OrderHelper, PagedResult<T>, TaiwanDistricts, DisplayConstants
-│   │   │   └── Extensions/            # DateTimeExtensions, PriceExtensions, StockExtensions
+│   │   ├── Helpers/                   # ValidationHelper, OrderHelper, PagedResult<T>, TaiwanDistricts, DisplayConstants,
+│   │   │                              # DateTimeExtensions, PriceExtensions, StockExtensions
 │   │   └── Enums/                     # OrderStatus, PaymentMethod, DeliveryMethod, InvoiceType, DiscountType, CouponSource, TwoFactorMethod, Gender
 │   │
 │   └── MusicShop.Web/                 # 展示層
@@ -403,8 +409,8 @@ Response
 |------|------|
 | `dotnet restore` | 還原 NuGet 套件 |
 | `dotnet build` | 建置專案 |
-| `dotnet run` | 執行專案（`https://localhost:7188`） |
-| `dotnet watch run` | 開發模式（自動重新載入） |
+| `dotnet run --project src/MusicShop.Web` | 執行專案（`https://localhost:7188`） |
+| `dotnet watch run --project src/MusicShop.Web` | 開發模式（自動重新載入） |
 | `dotnet build --configuration Release` | 建置正式版本 |
 
 ### 資料庫遷移
@@ -415,6 +421,8 @@ Response
 | `dotnet ef database update` | 套用遷移到資料庫 |
 | `dotnet ef migrations remove` | 移除最後一次遷移（需尚未套用） |
 | `dotnet ef database drop` | 刪除資料庫 |
+
+> 在根目錄執行時，以上 `dotnet ef` 指令都要加上 `--project src/MusicShop.Data --startup-project src/MusicShop.Web`。
 
 ## 安全性特性
 
