@@ -31,6 +31,8 @@
 | **快取**     | IMemoryCache                                                               | 內建記憶體快取                    |
 | **日誌**     | Serilog                                                                    | 9.0.0                             |
 | **QR Code**  | QRCoder                                                                    | 1.7.0                             |
+| **驗證碼圖片** | SkiaSharp（登入圖形驗證碼）                                              | 3.116.1                           |
+| **Email 驗證** | DnsClient（註冊時檢查信箱網域的 MX 記錄）                                | 1.8.0                             |
 | **前端**     | Razor Views + Bootstrap 5 + jQuery                                         | -                                 |
 | **設計模式** | Repository, UnitOfWork, DI, Factory, BaseController, MVC Area, Soft Delete | -                                 |
 | **社群登入** | Google OAuth 2.0 + LINE Login                                              | OAuth 2.0                         |
@@ -42,9 +44,10 @@
 |------|------|------|
 | **使用者系統** | 註冊/登入/登出 | ASP.NET Core Identity |
 | | 社群登入（Google / LINE） | OAuth 2.0 第三方登入 |
+| | 登入驗證碼 | 登入時需輸入圖形驗證碼（SkiaSharp 繪製，答案存在 Session） |
 | | 個人資料管理 | 姓名、電話、生日、性別 |
 | | 兩步驟驗證（2FA） | TOTP 驗證器 + Email 驗證碼 |
-| | Email 驗證 | 註冊後寄送確認信 |
+| | Email 驗證 | 註冊時擋拋棄式信箱並檢查網域 MX 記錄，註冊後寄送確認信，驗證後才能登入 |
 | | 密碼重設 | 透過 Email 重設密碼 |
 | | 訂單歷史查詢 | 僅能查看自己的訂單 |
 | **專輯展示** | 列表瀏覽 | 響應式卡片設計 |
@@ -81,16 +84,16 @@
 | | 系統參數管理 | 維護模式、站點資訊、社群連結（僅 SuperAdmin） |
 | **收藏清單** | 加入最愛 | AJAX 即時切換 |
 | | 收藏清單頁 | 顯示收藏商品，可直接移除 |
-| **系統功能** | 維護模式 | 中間件攔截，SuperAdmin 不受限 |
+| **系統功能** | 維護模式 | 中間件攔截，已登入的 Admin / SuperAdmin 不受限 |
 | | 動態公告列 | 從系統參數讀取公告，前台即時顯示 |
 | | 動態站台設定 | 站名、社群連結等從資料庫讀取 |
 | | Response Compression | Brotli + Gzip 壓縮 |
 | | MemoryCache 快取 | 分類、商品類型、儀表板統計快取 |
 | | 全域例外處理 | GlobalExceptionMiddleware |
 | | SEO 優化 | Open Graph + Schema.org |
-| | 速率限制 | 分級限流（一般 100 / API 30 / Auth 10 req/min） |
+| | 速率限制 | 分級限流（全域每個 IP 200 / API 30 / Auth 10 req/min） |
 | | 安全標頭 | CSP、X-Frame-Options、X-Content-Type-Options 等 |
-| | Health Check | 資料庫連線健康檢查 |
+| | Health Check | `/health`，資料庫連線健康檢查 |
 
 ## 系統架構
 
@@ -123,7 +126,7 @@ SQL Server
 | **Soft Delete** | `ISoftDeletable` + Global Query Filter | 軟刪除保留資料完整性 |
 | **MemoryCache** | `IMemoryCache` | 減少重複資料庫查詢 |
 | **Middleware Pipeline** | `Infrastructure/` | 全域例外、安全標頭、維護模式、關聯識別碼 |
-| **View Components** | `ViewComponents/` | 可重複使用的 UI 元件 |
+| **View Components** | `Infrastructure/CartBadgeViewComponent.cs` | 可重複使用的 UI 元件 |
 | **ValidationHelper** | `Helpers/` | 集中驗證邏輯 |
 | **Mapster 映射設定** | `Mapper/MappingConfig.cs`（`IRegister`） | 集中定義 Entity ↔ ViewModel 映射規則，啟動時於 `Program.cs` 掃描註冊 |
 
@@ -174,6 +177,8 @@ cp src/MusicShop.Web/appsettings.example.json src/MusicShop.Web/appsettings.json
     "Port": 587,
     "EnableSsl": true,
     "FromEmail": "your-email@gmail.com",
+    "FromName": "MusicShop",
+    "Username": "your-email@gmail.com",
     "Password": "your-app-password"
   },
   "EcpayPayment": {
@@ -201,6 +206,10 @@ cp src/MusicShop.Web/appsettings.example.json src/MusicShop.Web/appsettings.json
 }
 ```
 
+> 上面只列出需要修改的主要區段，`SessionSettings`、`EcpayLogisticsHttpClient`、`SiteSettings` 等其他區段請參考 `appsettings.example.json`。
+>
+> **SMTP 設定說明**：寄信時以 `Username` / `Password` 登入 SMTP 伺服器，`FromEmail` / `FromName` 是寄件人。
+>
 > **ECPay 設定說明**：金流與物流使用不同的 MerchantID。`IsTest: true` 使用綠界測試環境，`false` 切換正式環境。商家金鑰請至[綠界科技後台](https://www.ecpay.com.tw/)取得。
 >
 > **社群登入設定**：Google OAuth 2.0 至 [Google Cloud Console](https://console.cloud.google.com/) 設定；LINE Login 至 [LINE Developers Console](https://developers.line.biz/) 設定。
@@ -212,7 +221,7 @@ dotnet restore
 dotnet ef database update --project src/MusicShop.Data --startup-project src/MusicShop.Web
 ```
 
-> 資料表建立後，首次啟動應用程式時會自動執行 `DbInitializer`，建立角色（User、Admin、SuperAdmin）、管理員帳戶與種子資料。
+> 資料表建立後，每次啟動應用程式都會執行 `DbInitializer`，補建缺少的角色（User、Admin、SuperAdmin）、管理員帳戶、種子資料與系統參數（已存在的會略過）。`DbInitializer` 不會套用 Migration，資料表要先用上面的指令建立。
 
 #### 4. 執行應用程式
 ```bash
@@ -221,7 +230,7 @@ dotnet run --project src/MusicShop.Web
 dotnet watch run --project src/MusicShop.Web
 ```
 
-應用程式將在 `https://localhost:7188` 啟動。
+應用程式將在 `https://localhost:7188` 啟動；同時也會開 `http://localhost:5281`，但 HTTP 請求會被轉到 HTTPS（`launchSettings.json` 與 `appsettings.Development.json` 都設定了這兩個網址）。
 
 ## 專案結構
 
@@ -266,7 +275,8 @@ MusicShop/
 │   │
 │   ├── MusicShop.Library/             # 共用工具庫
 │   │   ├── Helpers/                   # ValidationHelper, OrderHelper, PagedResult<T>, TaiwanDistricts, DisplayConstants,
-│   │   │                              # DateTimeExtensions, PriceExtensions, StockExtensions
+│   │   │                              # DateTimeExtensions, PriceExtensions, StockExtensions,
+│   │   │                              # CaptchaGenerator（SkiaSharp 驗證碼圖片）, EmailValidationHelper（拋棄式信箱 + MX 檢查）
 │   │   └── Enums/                     # OrderStatus, PaymentMethod, DeliveryMethod, InvoiceType, DiscountType, CouponSource, TwoFactorMethod, Gender
 │   │
 │   └── MusicShop.Web/                 # 展示層
@@ -281,7 +291,8 @@ MusicShop/
 │       │   ├── CorrelationIdMiddleware.cs       # 關聯識別碼
 │       │   ├── MaintenanceModeMiddleware.cs     # 維護模式
 │       │   ├── CartBadgeViewComponent.cs        # 購物車徽章
-│       │   └── ...                              # 圖片服務、設定模型、常數
+│       │   ├── Interface/ + Implementation/     # 圖片上傳（AlbumImageService, BannerImageService）、驗證碼、SMTP 寄信
+│       │   └── ...                              # 設定模型、常數
 │       ├── Views/
 │       │   ├── Shared/                # 共用局部視圖（_Layout, _AlbumCard, _Pagination 等）
 │       │   └── Home/                  # 動態幻燈片首頁
@@ -310,7 +321,7 @@ MusicShop/
 | **OrderItems** | 訂單明細 | OrderId, AlbumId, Quantity, UnitPrice |
 | **CartItems** | 購物車項目 | UserId, AlbumId, Quantity |
 | **WishlistItems** | 收藏清單項目 | UserId, AlbumId, AddedAt（唯一索引） |
-| **Banners** | 首頁幻燈片 | Title, ImageUrl, AlbumId, IsActive |
+| **Banners** | 首頁幻燈片 | ImageUrl, AlbumId, DisplayOrder, IsActive |
 | **FeaturedArtists** | 精選藝人 | ArtistId, DisplayOrder, IsActive |
 | **Coupons** | 優惠券模板 | Code, DiscountType, DiscountValue, MaxDiscountAmount, ValidDays |
 | **UserCoupons** | 使用者持有的優惠券 | UserId, CouponId, ExpiresAt, IsUsed, OrderId, Source |
@@ -323,18 +334,21 @@ MusicShop/
 
 | 關聯 | 刪除行為 |
 |------|---------|
-| Album → ArtistCategory (多對一) | Restrict |
+| Artist → ArtistCategory (多對一) | Restrict |
+| Album → Artist (多對一) | Restrict |
 | Album → ProductType (多對一) | Restrict |
 | ProductType → ProductType (自我關聯) | Restrict |
 | Order → User (多對一) | Cascade |
 | Order → OrderItems (一對多) | Cascade |
 | OrderItem → Album (多對一) | Restrict |
 | CartItem → User / Album | Cascade / Restrict |
+| WishlistItem → User / Album | Cascade / Cascade |
 | Banner → Album (多對一) | SetNull |
 | FeaturedArtist → Artist (多對一) | Cascade |
 | UserCoupon → User (多對一) | Cascade |
 | UserCoupon → Coupon (多對一) | Restrict |
 | UserCoupon ↔ Order (雙向可選) | NoAction |
+| PasswordHistory → User (多對一) | Cascade |
 
 ## 中間件管線
 
@@ -349,21 +363,33 @@ Request
 ├─────────────────────────────┤
 │  CorrelationIdMiddleware    │  請求關聯識別碼（Serilog 追蹤）
 ├─────────────────────────────┤
+│  StatusCodePages            │  狀態碼錯誤頁（ReExecute 至 /Home/Error）
+├─────────────────────────────┤
+│  HSTS                       │  僅非 Development 環境
+├─────────────────────────────┤
+│  HttpsRedirection           │  HTTP 轉到 HTTPS
+├─────────────────────────────┤
 │  Response Compression       │  Brotli + Gzip
 ├─────────────────────────────┤
 │  Static Files               │  靜態資源（CSS/JS/Images）
 ├─────────────────────────────┤
 │  Serilog Request Logging    │  結構化請求日誌
 ├─────────────────────────────┤
-│  Rate Limiter               │  分級速率限制（100/30/10 req/min）
+│  Routing                    │  選擇端點
+├─────────────────────────────┤
+│  Session                    │  登入驗證碼
+├─────────────────────────────┤
+│  Response Caching           │  搭配 [ResponseCache]
+├─────────────────────────────┤
+│  Rate Limiter               │  全域每 IP 200；API 30、Auth 10 req/min
 ├─────────────────────────────┤
 │  Authentication             │  Cookie + Google + LINE
 ├─────────────────────────────┤
 │  Authorization              │  角色授權（User/Admin/SuperAdmin）
 ├─────────────────────────────┤
-│  MaintenanceModeMiddleware  │  維護模式（SuperAdmin 放行）
+│  MaintenanceModeMiddleware  │  維護模式（Admin / SuperAdmin 放行，/health 不攔截）
 ├─────────────────────────────┤
-│  MVC Router                 │  路由至 Controller Action
+│  Endpoints                  │  /health 健康檢查、Controller Action
 └─────────────────────────────┘
   │
   ▼
@@ -410,7 +436,7 @@ Response
 |------|------|
 | `dotnet restore` | 還原 NuGet 套件 |
 | `dotnet build` | 建置專案 |
-| `dotnet run --project src/MusicShop.Web` | 執行專案（`https://localhost:7188`） |
+| `dotnet run --project src/MusicShop.Web` | 執行專案（`https://localhost:7188`，`http://localhost:5281` 會轉到 HTTPS） |
 | `dotnet watch run --project src/MusicShop.Web` | 開發模式（自動重新載入） |
 | `dotnet build --configuration Release` | 建置正式版本 |
 
@@ -431,13 +457,14 @@ Response
 |------|------|
 | **密碼加密** | PBKDF2 演算法 + 唯一 Salt |
 | **密碼歷史** | `PasswordHistory` 防止重複使用舊密碼 |
-| **Cookie 安全** | HttpOnly + Secure + SameSite=Lax + 自訂名稱 + 2 小時滑動過期 |
+| **Cookie 安全** | HttpOnly + SameSite=Lax + 自訂名稱 + 2 小時滑動過期；Secure 為 `SameAsRequest`，只有 HTTPS 請求才會加上 Secure |
 | **帳號鎖定** | 連續 3 次登入失敗鎖定 5 分鐘，防止暴力破解 |
+| **登入驗證碼** | 登入時需輸入圖形驗證碼，降低自動化登入 |
 | **兩步驟驗證** | TOTP 驗證器應用程式 + Email 驗證碼 |
 | **CSRF 防護** | `[ValidateAntiForgeryToken]` + `SameSite=Lax` |
 | **SQL 注入防護** | EF Core 參數化查詢 |
 | **XSS 防護** | Razor 自動編碼 + Cookie HttpOnly |
-| **速率限制** | 分級限流：一般 100 / API 30 / Auth 10 req/min |
+| **速率限制** | 分級限流：一般頁面受全域限制每個 IP 200 req/min，API 30 req/min，Auth 10 req/min（`Program.cs` 的 `general` 政策 100 req/min 目前沒有端點套用） |
 | **安全標頭** | CSP、X-Frame-Options、X-Content-Type-Options、Referrer-Policy |
 | **敏感資訊保護** | `appsettings.json` 已加入 `.gitignore` |
 | **權限控制** | `[Authorize]` + 角色驗證（User / Admin / SuperAdmin） |
