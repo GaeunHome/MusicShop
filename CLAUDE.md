@@ -101,6 +101,8 @@ src/
 
 ## 資料庫
 
+資料表、關聯與刪除行為見 [docs/database.md](docs/database.md)，改 Entity 時同步更新。
+
 - **DO** 統一使用 `DateTime.UtcNow`。
 - **DO** 價格欄位使用 `decimal(10,2)`。
 - **DO** 使用 `.Include()` 預先載入關聯實體，避免 N+1 查詢。
@@ -183,24 +185,7 @@ wwwroot/
 
 ## 中間件管線
 
-依 `Program.cs` 的註冊順序（順序重要）：
-
-1. `GlobalExceptionMiddleware` — 全域例外攔截
-2. `SecurityHeadersMiddleware` — 安全標頭（CSP、X-Frame-Options 等）
-3. `CorrelationIdMiddleware` — 請求關聯識別碼
-4. `StatusCodePages` — 狀態碼錯誤頁面（`UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}")`）
-5. `Hsts` — 只在非 Development 環境啟用
-6. `HttpsRedirection` — HTTP 轉到 HTTPS（開發與正式環境都啟用）
-7. `ResponseCompression` — Brotli + Gzip 壓縮
-8. `StaticFiles` — 靜態資源
-9. `SerilogRequestLogging` — 請求日誌（`/health` 記為 Debug）
-10. `Routing`
-11. `Session` — 登入驗證碼存在 Session
-12. `ResponseCaching` — 搭配 `[ResponseCache]` 使用
-13. `RateLimiter` — 速率限制
-14. `Authentication` / `Authorization` — 身份驗證與授權
-15. `MaintenanceModeMiddleware` — 維護模式（需在 Auth 之後，已登入的 Admin / SuperAdmin 放行；`/Admin`、`/Account/Login`、`/health` 與靜態資源路徑不攔截）
-16. 端點：`/health` 健康檢查（`MapHealthChecks`，寫在 `ResponseCaching` 之後，但和其他端點一樣在管線最後執行）、`MapStaticAssets`、areas 路由與預設路由
+順序重要，改 `Program.cs` 的註冊順序前先讀 [docs/middleware.md](docs/middleware.md)，改了就同步更新它。`MaintenanceModeMiddleware` 必須在 `Authentication` / `Authorization` 之後。
 
 ## 安全性
 
@@ -208,13 +193,8 @@ wwwroot/
 - 需登入的功能加 `[Authorize]`，後台加 `[Authorize(Roles = "Admin")]`，系統參數加 `[Authorize(Roles = "SuperAdmin")]`
 - 操作購物車/訂單時驗證當前使用者權限，防止越權存取
 - POST 請求使用 `[ValidateAntiForgeryToken]` 防止 CSRF
-- Cookie 驗證已設定 HttpOnly、SameSite=Lax、自訂名稱與 2 小時滑動過期；Secure 用 `CookieSecurePolicy.SameAsRequest`，只有 HTTPS 請求才會加上 Secure，HTTP 時不會加
-- 帳號鎖定機制：連續 3 次登入失敗鎖定 5 分鐘，防止暴力破解
-- 登入驗證碼：登入表單需輸入圖形驗證碼（`CaptchaService` + `CaptchaGenerator`，SkiaSharp 繪圖，答案存在 Session）
-- 速率限制：一般頁面受全域限制，每個 IP 200 req/min（Sliding Window）；API（`BaseApiController`）30 req/min（Sliding Window）；登入、註冊等 Auth 端點 10 req/min（Fixed Window）。`Program.cs` 另外定義了 `general` 政策（100 req/min），但沒有任何端點用 `[EnableRateLimiting("general")]` 套用
-- Security Headers：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、CSP、`Referrer-Policy`
 - 金流驗證：CheckMacValue SHA-256 + `FixedTimeEquals` 防 Timing Attack
-- 密碼歷史：`PasswordHistory` 防止重複使用舊密碼
+- Cookie、帳號鎖定、登入驗證碼、速率限制、安全標頭與密碼歷史的現況見 [README〈安全性特性〉](README.md#安全性特性)，改了設定要同步更新
 - 正式環境建議使用環境變數或 Azure Key Vault 管理敏感資訊
 
 ## 開發注意事項
@@ -226,4 +206,3 @@ wwwroot/
 - 超級管理員帳戶設定從 `appsettings.json` 的 `SuperAdminSettings` 區段讀取
 - 站台設定由 `ISiteSettingsProvider` 提供，優先讀取資料庫 `SystemSetting`，缺少時回退至 `appsettings.json` 的 `SiteSettings` 區段
 - 目前無測試專案
-- HTTPS 重新導向（`app.UseHttpsRedirection()`）在開發與正式環境都有啟用；HSTS 只在非 Development 環境啟用

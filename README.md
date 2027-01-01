@@ -25,7 +25,7 @@
 | **框架**     | ASP.NET Core MVC                                                           | .NET 10.0                         |
 | **架構模式** | 四層式架構                                                                 | Controller → Service → Repository |
 | **資料庫**   | SQL Server                                                                 | 2022                              |
-| **ORM**      | Entity Framework Core                                                      | 10.0.3                            |
+| **ORM**      | Entity Framework Core                                                      | 10.0.16                           |
 | **認證**     | ASP.NET Core Identity                                                      | Cookie 認證                       |
 | **物件映射** | Mapster                                                                    | 10.0.14                           |
 | **快取**     | IMemoryCache                                                               | 內建記憶體快取                    |
@@ -301,132 +301,20 @@ MusicShop/
 │           ├── js/                    # JavaScript 模組（core/, features/, admin/, utils/）
 │           └── images/                # 專輯封面、幻燈片圖片
 │
+├── docs/                              # 資料庫架構、中間件管線、版本歷史
 ├── .vscode/                           # VS Code 設定（偵錯啟動設定）
 ├── CLAUDE.md                          # Claude Code 專案指引
 ├── README.md                          # 本文件
 └── MusicShop.slnx                     # 解決方案檔案
 ```
 
-## 資料庫架構
+## 詳細文件
 
-### 主要資料表
-
-| 資料表 | 說明 | 關鍵欄位 |
-|--------|------|---------|
-| **Albums** | 專輯資訊 | Title, Price, Stock, RowVersion (並發控制), IsDeleted (軟刪除) |
-| **Artists** | 藝人/團體 | Name, ProfileImageUrl, IsActive, DisplayOrder |
-| **ArtistCategories** | 藝人分類 | Name（BOY GROUP / GIRL GROUP / SOLO） |
-| **ProductTypes** | 商品類型（階層式） | Name, ParentId（支援父子關係） |
-| **Orders** | 訂單主檔 | UserId, TotalAmount, Status, MerchantTradeNo, DiscountAmount, RowVersion |
-| **OrderItems** | 訂單明細 | OrderId, AlbumId, Quantity, UnitPrice |
-| **CartItems** | 購物車項目 | UserId, AlbumId, Quantity |
-| **WishlistItems** | 收藏清單項目 | UserId, AlbumId, AddedAt（唯一索引） |
-| **Banners** | 首頁幻燈片 | ImageUrl, AlbumId, DisplayOrder, IsActive |
-| **FeaturedArtists** | 精選藝人 | ArtistId, DisplayOrder, IsActive |
-| **Coupons** | 優惠券模板 | Code, DiscountType, DiscountValue, MaxDiscountAmount, ValidDays |
-| **UserCoupons** | 使用者持有的優惠券 | UserId, CouponId, ExpiresAt, IsUsed, OrderId, Source |
-| **SystemSettings** | 系統參數（Key-Value） | Key, Value（維護模式、站名、公告等） |
-| **PasswordHistories** | 密碼歷史 | UserId, PasswordHash（防止重複使用舊密碼） |
-| **AspNetUsers** | 使用者資料 | Email, FullName, Birthday, Gender, PreferredTwoFactorMethod |
-| **AspNetRoles** | 角色資料 | User, Admin, SuperAdmin |
-
-### 關鍵關聯
-
-| 關聯 | 刪除行為 |
-|------|---------|
-| Artist → ArtistCategory (多對一) | Restrict |
-| Album → Artist (多對一) | Restrict |
-| Album → ProductType (多對一) | Restrict |
-| ProductType → ProductType (自我關聯) | Restrict |
-| Order → User (多對一) | Cascade |
-| Order → OrderItems (一對多) | Cascade |
-| OrderItem → Album (多對一) | Restrict |
-| CartItem → User / Album | Cascade / Restrict |
-| WishlistItem → User / Album | Cascade / Cascade |
-| Banner → Album (多對一) | SetNull |
-| FeaturedArtist → Artist (多對一) | Cascade |
-| UserCoupon → User (多對一) | Cascade |
-| UserCoupon → Coupon (多對一) | Restrict |
-| UserCoupon ↔ Order (雙向可選) | NoAction |
-| PasswordHistory → User (多對一) | Cascade |
-
-## 中間件管線
-
-```
-Request
-  │
-  ▼
-┌─────────────────────────────┐
-│  GlobalExceptionMiddleware  │  全域例外攔截（403/404/409/500）
-├─────────────────────────────┤
-│  SecurityHeadersMiddleware  │  CSP、X-Frame-Options、X-Content-Type-Options
-├─────────────────────────────┤
-│  CorrelationIdMiddleware    │  請求關聯識別碼（Serilog 追蹤）
-├─────────────────────────────┤
-│  StatusCodePages            │  狀態碼錯誤頁（ReExecute 至 /Home/Error）
-├─────────────────────────────┤
-│  HSTS                       │  僅非 Development 環境
-├─────────────────────────────┤
-│  HttpsRedirection           │  HTTP 轉到 HTTPS
-├─────────────────────────────┤
-│  Response Compression       │  Brotli + Gzip
-├─────────────────────────────┤
-│  Static Files               │  靜態資源（CSS/JS/Images）
-├─────────────────────────────┤
-│  Serilog Request Logging    │  結構化請求日誌
-├─────────────────────────────┤
-│  Routing                    │  選擇端點
-├─────────────────────────────┤
-│  Session                    │  登入驗證碼
-├─────────────────────────────┤
-│  Response Caching           │  搭配 [ResponseCache]
-├─────────────────────────────┤
-│  Rate Limiter               │  全域每 IP 200；API 30、Auth 10 req/min
-├─────────────────────────────┤
-│  Authentication             │  Cookie + Google + LINE
-├─────────────────────────────┤
-│  Authorization              │  角色授權（User/Admin/SuperAdmin）
-├─────────────────────────────┤
-│  MaintenanceModeMiddleware  │  維護模式（Admin / SuperAdmin 放行，/health 不攔截）
-├─────────────────────────────┤
-│  Endpoints                  │  /health 健康檢查、Controller Action
-└─────────────────────────────┘
-  │
-  ▼
-Response
-```
-
-## 版本歷史
-
-| 版本 | 日期 | 主要內容 |
-|------|------|---------|
-| **v2.3.1** | 2026-12-03 | 物件映射由 AutoMapper 改為 Mapster |
-| **v2.3.0** | 2026-03-30 | 程式碼品質強化、CSV 匯出、後台專輯分頁搜尋、儀表板快取、安全性修正 |
-| **v2.2.0** | 2026-03-29 | 架構重構、分層修正與登入驗證碼功能 |
-| **v2.1.0** | 2026-03-28 | 系統參數管理、動態站台設定、維護模式與 SuperAdmin 角色 |
-| **v1.9.2** | 2026-03-25 | N+1 修正、Response Compression、inline style 清理、OrderTimeline 重構 |
-| **v1.9.1** | 2026-03-25 | 程式碼品質審查修正：日誌隱私、重複邏輯消除、前端一致性 |
-| **v1.9.0** | 2026-03-24 | 全面程式碼審查、架構修正、效能優化與社群登入改善 |
-| **v1.8.0** | 2026-03-23 | ECPay 信用卡金流串接、社群登入（Google / LINE）、付款失敗自動回滾、程式碼品質審查 |
-| **v1.7.2** | 2026-03-18 | 程式碼品質審查、管理員 Email 確認、安全強化（SecurityHeaders、密碼歷史、SMTP） |
-| **v1.7.1** | 2026-03-18 | 優惠券系統修復與統一發放、訂單詳情強化、程式碼品質審查 |
-| **v1.7.0** | 2026-03-18 | Cookie 安全強化、軟刪除機制（ISoftDeletable）、MVC Area 拆分 |
-| **v1.6.3** | 2026-03-17 | 購物車 API 化（AJAX 不跳轉）、Badge 即時更新、前端程式碼審查與清理 |
-| **v1.6.2** | 2026-03-17 | 藝人管理強化（分頁、篩選、上下架）、修復 Wishlist 與訂單 Bug |
-| **v1.6.1** | 2026-03-17 | 商品分頁瀏覽、MemoryCache 快取、全域例外處理、SEO 優化、訂單時間軸 |
-| **v1.6.0** | 2026-03-16 | 購物車圖示加入登入提示彈跳視窗（SweetAlert2） |
-| **v1.5.2** | 2026-03-11 | 首頁商品卡片改用共用局部視圖；收藏頁補上樣式 |
-| **v1.5.1** | 2026-03-11 | 未登入操作改以 SweetAlert2 彈窗提示；全域攔截機制 |
-| **v1.5.0** | 2026-03-11 | 收藏清單功能（WishlistItem、AJAX 愛心切換） |
-| **v1.4.1** | 2026-03-11 | 修正搜尋參數；整合綠界 ECPay 超商物流 |
-| **v1.4.0** | 2026-03-11 | 動態首頁幻燈片（Banner CRUD、圖片上傳、商品聯動） |
-| **v1.3.1** | 2026-03-09 | 修正結帳頁面表單條件驗證 |
-| **v1.3.0** | 2026-03-09 | 多專案解決方案重構；UnitOfWork、Generic Repository、AutoMapper |
-| **v1.2.1** | 2026-03-09 | OrderHelper 工具類別；訂單顯示邏輯集中管理 |
-| **v1.2.0** | 2026-03-09 | 資料庫交易保護；樂觀並發控制（RowVersion）；DRY 重構 |
-| **v1.1.1** | 2026-03-06 | ValidationHelper 工具類別；專輯列表 UI/UX 重新設計 |
-| **v1.1.0** | 2026-03-04 | 三層式架構、購物車、訂單、後台管理、DbInitializer |
-| **v1.0.0** | 2026-03-03 | 初始版本：使用者認證、專輯展示、首頁輪播 |
+| 文件 | 內容 |
+|------|------|
+| [資料庫架構](docs/database.md) | 主要資料表、關聯與刪除行為 |
+| [中間件管線](docs/middleware.md) | 請求經過的順序與各中間件的作用 |
+| [版本歷史](docs/version-history.md) | v1.0.0 之後每一版的主要內容 |
 
 ## 開發指令
 
